@@ -1,0 +1,49 @@
+{
+  "name": "react-native-vault-wg",
+  "version": "0.1.0",
+  "description": "WireGuard VPN native module for Expo / React Native (iOS). Ships its own Packet Tunnel Provider extension via an Expo config plugin.",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "src",
+    "lib",
+    "ios",
+    "android/src",
+    "android/build.gradle",
+    "VaultWG.podspec",
+    "expo-module.config.json",
+    "app.plugin.js",
+    "plugin/build"
+  ],
+  "scripts": {
+    "build": "tsc -p . && tsc -p plugin",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "wireguard",
+    "vpn",
+    "ios",
+    "network-extension"
+  ],
+  "author": "rizwanatta",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizwanatta/react-native-vault-wg.git"
+  },
+  "peerDependencies": {
+    "expo": ">=50",
+    "expo-modules-core": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@expo/config-plugins": "^9.0.0",
+    "@types/node": "^20.0.0",
+    "@types/xcode": "^3.0.0",
+    "typescript": "^5.4.0",
+    "xcode": "^3.0.1"
+  }
+}
