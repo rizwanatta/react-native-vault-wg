@@ -28,10 +28,11 @@ function resolveOptions(
     tunnelBundleIdentifier,
     tunnelTargetName: props.tunnelTargetName ?? "VaultWGTunnel",
     wireguardKitRepo:
-      props.wireguardKitRepo ?? "https://git.zx2c4.com/wireguard-apple",
+      props.wireguardKitRepo ??
+      "https://github.com/rizwanatta/wireguard-apple",
     wireguardKitRequirement: props.wireguardKitRequirement ?? {
       kind: "branch",
-      value: "master",
+      value: "fix/swift-tools-version",
     },
   };
 }
