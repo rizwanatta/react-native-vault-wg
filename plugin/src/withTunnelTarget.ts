@@ -159,6 +159,11 @@ export const withTunnelTarget: ConfigPlugin<ResolvedOptions> = (
       options.wireguardKitRequirement,
     );
 
+    // 2g. Disable explicit modules at PROJECT level so WireGuardKit's SPM
+    // build (a sub-project) inherits the setting. Xcode 15+ explicit modules
+    // can't resolve WireGuardKitC / WireGuardKitGo module deps at scan time.
+    disableExplicitModulesAtProjectLevel(pbx);
+
     return cfg;
   });
 
@@ -168,6 +173,26 @@ export const withTunnelTarget: ConfigPlugin<ResolvedOptions> = (
 // ────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ────────────────────────────────────────────────────────────────────────────
+
+function disableExplicitModulesAtProjectLevel(pbx: any): void {
+  const rootProject = pbx.getFirstProject().firstProject;
+  const listKey = rootProject.buildConfigurationList;
+  const lists = pbx.pbxXCConfigurationList();
+  const list = lists[listKey];
+  if (!list || typeof list !== "object") return;
+  const configKeys: string[] = (list.buildConfigurations || []).map(
+    (c: any) => c.value,
+  );
+  const configs = pbx.pbxXCBuildConfigurationSection();
+  for (const key of configKeys) {
+    const c = configs[key];
+    if (!c || typeof c !== "object") continue;
+    c.buildSettings = c.buildSettings || {};
+    c.buildSettings.SWIFT_ENABLE_EXPLICIT_MODULES = "NO";
+    c.buildSettings.CLANG_ENABLE_EXPLICIT_MODULES = "NO";
+    c.buildSettings._EXPERIMENTAL_SWIFT_EXPLICIT_MODULES = "NO";
+  }
+}
 
 function readTeamIdFromMainTarget(pbx: any): string | undefined {
   const configs = pbx.pbxXCBuildConfigurationSection();
