@@ -62,7 +62,6 @@ export const withTunnelTarget: ConfigPlugin<ResolvedOptions> = (
     }
 
     const mainTargetName = cfg.modRequest.projectName!; // app target name
-    void mainTargetName;
     const teamId =
       (cfg.ios as any)?.appleTeamId ||
       readTeamIdFromMainTarget(pbx);
@@ -110,8 +109,14 @@ export const withTunnelTarget: ConfigPlugin<ResolvedOptions> = (
       target.uuid,
     );
 
-    // 2d. Embed the extension into the main app's Copy Files phase (PlugIns)
-    ensureEmbedExtensionsPhase(pbx, mainTargetName, target.uuid, targetName);
+    // 2d. Target dependency main→tunnel. xcode.addTarget already created a
+    // "Copy Files" PBXCopyFilesBuildPhase (dstSubfolderSpec=13, the .appex
+    // added) on the main target for us — do NOT add another embed phase or
+    // Xcode throws "Unexpected duplicate tasks" at build time.
+    const mainTarget = pbx.pbxTargetByName(mainTargetName);
+    if (mainTarget) {
+      pbx.addTargetDependency(mainTarget.uuid, [target.uuid]);
+    }
 
     // 2e. Set per-configuration build settings for the new target
     const xcObjs = pbx.pbxXCBuildConfigurationSection();
@@ -187,75 +192,6 @@ function isConfigForTarget(
   return (list.buildConfigurations || []).some(
     (c: any) => c.value === configKey,
   );
-}
-
-/**
- * Ensures the main app target has a "Embed App Extensions" copy-files build
- * phase and that our tunnel target is listed there.
- */
-function ensureEmbedExtensionsPhase(
-  pbx: any,
-  mainTargetName: string,
-  tunnelTargetUuid: string,
-  tunnelTargetName: string,
-) {
-  const mainTarget = pbx.pbxTargetByName(mainTargetName);
-  if (!mainTarget) {
-    throw new Error(
-      `[react-native-vault-wg] Main app target "${mainTargetName}" not found`,
-    );
-  }
-
-  // 1) Add a PBXTargetDependency so the main app builds the extension first
-  pbx.addTargetDependency(mainTarget.uuid, [tunnelTargetUuid]);
-
-  // 2) Add a Copy Files build phase of type PlugIns
-  void tunnelTargetName;
-  const copyPhase = pbx.addBuildPhase(
-    [],
-    "PBXCopyFilesBuildPhase",
-    { name: "Embed App Extensions" },
-    mainTarget.uuid,
-  );
-
-  // Set subfolder to 13 (PlugIns) and run on install
-  const phaseKey = copyPhase.uuid;
-  const phases = pbx.hash.project.objects.PBXCopyFilesBuildPhase;
-  if (phases && phases[phaseKey]) {
-    phases[phaseKey].dstPath = `""`;
-    phases[phaseKey].dstSubfolderSpec = 13;
-    phases[phaseKey].name = `"Embed App Extensions"`;
-    phases[phaseKey].runOnlyForDeploymentPostprocessing = 0;
-  }
-
-  // 3) Add the tunnel target's product (the .appex) to the copy phase as a file
-  const productRef = pbx.pbxNativeTargetSection()[tunnelTargetUuid]?.productReference;
-  if (productRef) {
-    // Build a PBXBuildFile that references the .appex product with
-    // ATTRIBUTES=(RemoveHeadersOnCopy,) per Xcode's embed convention.
-    const buildFileUuid = pbx.generateUuid();
-    pbx.hash.project.objects.PBXBuildFile =
-      pbx.hash.project.objects.PBXBuildFile || {};
-    pbx.hash.project.objects.PBXBuildFile[buildFileUuid] = {
-      isa: "PBXBuildFile",
-      fileRef: productRef,
-      fileRef_comment: `${tunnelTargetName}.appex`,
-      settings: {
-        ATTRIBUTES: ["RemoveHeadersOnCopy"],
-      },
-    };
-    pbx.hash.project.objects.PBXBuildFile[`${buildFileUuid}_comment`] =
-      `${tunnelTargetName}.appex in Embed App Extensions`;
-
-    const phase = phases[phaseKey];
-    if (phase) {
-      phase.files = phase.files || [];
-      phase.files.push({
-        value: buildFileUuid,
-        comment: `${tunnelTargetName}.appex in Embed App Extensions`,
-      });
-    }
-  }
 }
 
 /**
