@@ -140,6 +140,13 @@ export const withTunnelTarget: ConfigPlugin<ResolvedOptions> = (
       settings.SKIP_INSTALL = "YES";
       settings.CLANG_ENABLE_MODULES = "YES";
       settings.CODE_SIGN_STYLE = "Automatic";
+      // Xcode 15+ explicit modules cannot resolve the internal WireGuardKitC /
+      // WireGuardKitGo targets inside wireguard-apple's SPM package. Force the
+      // legacy implicit-modules build for this target so the `import
+      // WireGuardKitC` / `WireGuardKitGo` statements in WireGuardKit resolve.
+      settings.SWIFT_ENABLE_EXPLICIT_MODULES = "NO";
+      settings.CLANG_ENABLE_EXPLICIT_MODULES = "NO";
+      settings._EXPERIMENTAL_SWIFT_EXPLICIT_MODULES = "NO";
       if (teamId) settings.DEVELOPMENT_TEAM = teamId;
       configObj.buildSettings = settings;
     }
